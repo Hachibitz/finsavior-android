@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FinSavior</string>
+    <string name="phase1_badge">Fase 1 • Fundação Kotlin Nativo</string>
+    <string name="phase1_title">Bem-vindo ao FinSavior</string>
+    <string name="phase1_subtitle">Base nativa em Kotlin + Jetpack Compose configurada com o mesmo tema e contrato de API do app em produção.</string>
+    <string name="phase1_status_api">API Base</string>
+    <string name="phase1_status_billing">Pagamentos</string>
+    <string name="phase1_status_billing_value">Apenas Google Play Billing</string>
+    <string name="phase1_status_session">Sessão</string>
+    <string name="phase1_session_active">Token encontrado</string>
+    <string name="phase1_session_empty">Não autenticado</string>
+    <string name="phase1_next_step">Próxima fase: Onboarding, Login (e-mail + Google), Registro e Recuperação de Senha.</string>
+</resources>

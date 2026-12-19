@@ -1,0 +1,38 @@
+# Gradle
+.gradle/
+build/
+**/build/
+
+# Built application files
+*.apk
+*.aar
+*.ap_
+*.aab
+*.dex
+*.class
+
+# Local configuration (SDK path, signing keys)
+local.properties
+
+# Keystores
+*.jks
+*.keystore
+
+# Google Services / Firebase
+google-services.json
+**/google-services.json
+
+# IntelliJ / Android Studio
+*.iml
+.idea/
+.navigation/
+captures/
+.externalNativeBuild/
+.cxx/
+vcs.xml
+
+# Logs / OS
+*.log
+*.hprof
+.DS_Store
+Thumbs.db
