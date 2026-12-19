@@ -13,9 +13,22 @@ data class LoginRequest(
 data class SignUpRequest(
     val username: String,
     val email: String,
+    val emailConfirmation: String,
+    val firstName: String,
+    val lastName: String,
     val password: String,
-    val firstName: String? = null,
-    val lastName: String? = null
+    val passwordConfirmation: String,
+    val agreement: Boolean = true
+)
+
+@Serializable
+data class SupportTicketRequest(
+    val name: String,
+    val email: String,
+    val emailConfirmation: String? = null,
+    val type: String,
+    val message: String,
+    val isAuthenticated: Boolean
 )
 
 @Serializable

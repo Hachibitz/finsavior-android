@@ -14,6 +14,7 @@ import br.com.finsavior.data.model.MigrateStrategyRequest
 import br.com.finsavior.data.model.PasswordRecoveryRequest
 import br.com.finsavior.data.model.ResetPasswordRequest
 import br.com.finsavior.data.model.SignUpRequest
+import br.com.finsavior.data.model.SupportTicketRequest
 import br.com.finsavior.data.model.ToggleActiveRequest
 import br.com.finsavior.data.model.UpdateFixedBillPayload
 import br.com.finsavior.data.model.UpdateInstallmentPayload
@@ -170,4 +171,18 @@ interface FinSaviorApi {
 
     @DELETE("card/delete/{id}")
     suspend fun deleteCard(@Path("id") id: String): ResponseBody
+
+    // ---------- Terms & Privacy ----------
+    @GET("terms-and-privacy/get-terms")
+    suspend fun getTerms(): ResponseBody
+
+    @GET("terms-and-privacy/get-privacy-policy")
+    suspend fun getPrivacyPolicy(): ResponseBody
+
+    // ---------- Support ----------
+    @POST("contact")
+    suspend fun sendSupportTicket(@Body ticket: SupportTicketRequest): ResponseBody
+
+    @POST("contact/public")
+    suspend fun sendPublicSupportTicket(@Body ticket: SupportTicketRequest): ResponseBody
 }

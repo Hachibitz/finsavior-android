@@ -53,6 +53,33 @@ class AuthRepository(
         _isAuthenticated.value = true
     }
 
+    suspend fun registerWithGoogle(idToken: String, email: String? = null): Result<Unit> =
+        runCatching {
+            tokenStorage.setRememberMe(true)
+            val body = idToken.toRequestBody("text/plain; charset=utf-8".toMediaType())
+            val response = api.registerWithGoogle(body)
+            val access = response.resolvedAccessToken()
+                ?: error("Access token not found in Google register response")
+            val refresh = response.resolvedRefreshToken()
+
+            tokenStorage.setAccessToken(access)
+            if (!refresh.isNullOrBlank()) tokenStorage.setRefreshToken(refresh)
+            tokenStorage.setAuthProvider("google")
+            if (!email.isNullOrBlank()) tokenStorage.setUserEmail(email)
+
+            _isAuthenticated.value = true
+        }
+
+    fun isOnboardingCompleted(): Boolean = tokenStorage.isOnboardingCompleted()
+
+    fun completeOnboarding() {
+        tokenStorage.setOnboardingCompleted(true)
+    }
+
+    fun saveUserEmail(email: String) {
+        tokenStorage.setUserEmail(email)
+    }
+
     suspend fun signUp(request: SignUpRequest): Result<Unit> = runCatching {
         api.signUp(request)
     }

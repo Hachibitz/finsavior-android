@@ -68,6 +68,12 @@ class TokenStorage(context: Context) {
         prefs.edit().putString(KEY_LOCALE, locale).apply()
     }
 
+    fun isOnboardingCompleted(): Boolean = prefs.getBoolean(KEY_ONBOARDING_COMPLETED, false)
+
+    fun setOnboardingCompleted(completed: Boolean = true) {
+        prefs.edit().putBoolean(KEY_ONBOARDING_COMPLETED, completed).apply()
+    }
+
     fun hasSession(): Boolean = !getAccessToken().isNullOrBlank() || !getRefreshToken().isNullOrBlank()
 
     fun clearSession() {
@@ -90,5 +96,6 @@ class TokenStorage(context: Context) {
         const val KEY_AUTH_PROVIDER = "auth_provider"
         const val KEY_USER_EMAIL = "user_email"
         const val KEY_LOCALE = "locale"
+        const val KEY_ONBOARDING_COMPLETED = "onboarding_completed"
     }
 }

@@ -105,6 +105,9 @@ dependencies {
     implementation(libs.okhttp.logging)
 
     implementation(libs.androidx.security.crypto)
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services)
+    implementation(libs.google.identity.googleid)
 
     testImplementation(libs.junit)
     debugImplementation(libs.androidx.compose.ui.tooling)
