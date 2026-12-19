@@ -40,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import br.com.finsavior.core.ui.components.GradientPrimaryButton
+import br.com.finsavior.core.ui.components.SaviIcon
 import br.com.finsavior.core.ui.theme.FinSaviorBackdrop
 import br.com.finsavior.core.ui.theme.GlassBorder
 import br.com.finsavior.core.ui.theme.GlassCard
@@ -129,12 +130,16 @@ fun OnboardingScreen(
                                     .border(1.dp, GlassBorder, CircleShape),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(
-                                    imageVector = item.icon,
-                                    contentDescription = null,
-                                    tint = item.accentColor,
-                                    modifier = Modifier.size(48.dp)
-                                )
+                                if (currentStep == 1) {
+                                    SaviIcon(size = 72.dp)
+                                } else {
+                                    Icon(
+                                        imageVector = item.icon,
+                                        contentDescription = null,
+                                        tint = item.accentColor,
+                                        modifier = Modifier.size(48.dp)
+                                    )
+                                }
                             }
 
                             Spacer(modifier = Modifier.height(28.dp))

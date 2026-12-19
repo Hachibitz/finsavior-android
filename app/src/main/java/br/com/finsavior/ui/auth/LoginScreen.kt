@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import br.com.finsavior.core.auth.GoogleSignInHelper
 import br.com.finsavior.core.ui.components.ErrorBanner
+import br.com.finsavior.core.ui.components.FinSaviorLogo
 import br.com.finsavior.core.ui.components.FinSaviorTextField
 import br.com.finsavior.core.ui.components.GoogleSignInButton
 import br.com.finsavior.core.ui.components.GradientPrimaryButton
@@ -93,6 +94,8 @@ fun LoginScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
+            FinSaviorLogo(size = 76.dp)
+            Spacer(modifier = Modifier.height(10.dp))
             Text(
                 text = "FinSavior",
                 style = MaterialTheme.typography.displaySmall.copy(

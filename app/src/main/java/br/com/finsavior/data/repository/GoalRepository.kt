@@ -30,4 +30,13 @@ class GoalRepository(
     suspend fun deleteGoal(id: String) {
         api.deleteGoal(id)
     }
+
+    suspend fun getGoalAdvice(goalId: String, useCoins: Boolean = false): String =
+        api.getGoalAdvice(goalId, useCoins).advice
+
+    suspend fun getGoalAdviceHistory(goalId: String): List<String> = try {
+        api.getGoalAdviceHistory(goalId).map { it.advice }
+    } catch (_: Exception) {
+        emptyList()
+    }
 }

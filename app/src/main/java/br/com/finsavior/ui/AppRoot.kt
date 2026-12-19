@@ -32,6 +32,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import br.com.finsavior.core.di.AppContainer
+import br.com.finsavior.core.ui.components.FinSaviorLogo
 import br.com.finsavior.core.ui.theme.FinSaviorBackdrop
 import br.com.finsavior.core.ui.theme.GlassCard
 import br.com.finsavior.core.ui.theme.PrimaryIndigo
@@ -171,6 +172,8 @@ private fun SessionSplash() {
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            FinSaviorLogo(size = 84.dp)
+            Spacer(modifier = Modifier.height(14.dp))
             Text(
                 text = "FinSavior",
                 style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Black),

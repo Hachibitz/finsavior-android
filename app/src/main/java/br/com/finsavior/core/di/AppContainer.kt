@@ -4,6 +4,7 @@ import android.content.Context
 import br.com.finsavior.core.network.FinSaviorApi
 import br.com.finsavior.core.network.NetworkModule
 import br.com.finsavior.core.storage.TokenStorage
+import br.com.finsavior.data.repository.AiRepository
 import br.com.finsavior.data.repository.AuthRepository
 import br.com.finsavior.data.repository.BillRepository
 import br.com.finsavior.data.repository.CardRepository
@@ -43,6 +44,7 @@ class AppContainer(context: Context) {
     val cardRepository: CardRepository by lazy { CardRepository(api) }
     val categoryRepository: CategoryRepository by lazy { CategoryRepository(api) }
     val goalRepository: GoalRepository by lazy { GoalRepository(api) }
+    val aiRepository: AiRepository by lazy { AiRepository(api) }
     val userRepository: UserRepository by lazy { UserRepository(api) }
     val termsRepository: TermsRepository by lazy { TermsRepository(api) }
     val supportRepository: SupportRepository by lazy { SupportRepository(api) }

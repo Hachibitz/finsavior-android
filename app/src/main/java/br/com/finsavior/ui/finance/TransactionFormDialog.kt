@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -34,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import br.com.finsavior.core.ui.components.CategoryIcons
 import br.com.finsavior.core.ui.components.FinSaviorTextField
 import br.com.finsavior.core.ui.components.GradientPrimaryButton
 import br.com.finsavior.core.ui.theme.PrimaryIndigo
@@ -41,15 +43,35 @@ import br.com.finsavior.core.ui.theme.SurfaceSlate
 import br.com.finsavior.core.ui.theme.TextPrimary
 import br.com.finsavior.core.ui.theme.TextSecondary
 import br.com.finsavior.core.util.FormatUtils
+import br.com.finsavior.data.model.BillDTO
 import br.com.finsavior.data.model.BillTable
 import br.com.finsavior.data.model.BillType
 import br.com.finsavior.data.model.FixedBillGenerationStrategy
 
+data class TransactionFormPreset(
+    val editingId: Long? = null,
+    val title: String = "Nova transação",
+    val table: BillTable = BillTable.MAIN,
+    val type: BillType = BillType.EXPENSE,
+    val description: String = "",
+    val amount: Double? = null,
+    val category: String = "others",
+    val isPaid: Boolean = false,
+    val isRecurrent: Boolean = false,
+    val installmentCount: Int = 1,
+    val currentInstallment: Int = 1,
+    val cardId: String? = null,
+    val purchaseDate: String? = null,
+    val fixedStrategy: FixedBillGenerationStrategy? = null,
+    val existingBillDate: String? = null
+)
+
 @Composable
 fun TransactionFormDialog(
     state: FinanceUiState,
+    preset: TransactionFormPreset = TransactionFormPreset(),
     onDismiss: () -> Unit,
-    onSubmit: (
+    onCreate: (
         description: String,
         amount: Double,
         category: String,
@@ -61,21 +83,39 @@ fun TransactionFormDialog(
         cardId: String?,
         purchaseDate: String?,
         fixedStrategy: FixedBillGenerationStrategy?
-    ) -> Unit
+    ) -> Unit,
+    onUpdate: (BillDTO) -> Unit
 ) {
-    var selectedTable by remember { mutableStateOf(BillTable.MAIN) }
-    var description by remember { mutableStateOf("") }
-    var amountText by remember { mutableStateOf("") }
-    var selectedCategory by remember { mutableStateOf(state.categories.firstOrNull()?.id ?: "others") }
-    var selectedCardId by remember { mutableStateOf(state.selectedCardId ?: state.cards.firstOrNull()?.id) }
-    var isPaid by remember { mutableStateOf(false) }
-    var isRecurrent by remember { mutableStateOf(false) }
-    var installmentsText by remember { mutableStateOf("1") }
+    val isEditing = preset.editingId != null
+    val isPaymentMode = preset.table == BillTable.PAYMENT_CARD
 
-    val parsedAmount = amountText.replace(",", ".").toDoubleOrNull() ?: 0.0
+    var selectedTable by remember { mutableStateOf(preset.table) }
+    var description by remember { mutableStateOf(preset.description) }
+    var amountText by remember {
+        mutableStateOf(
+            preset.amount?.takeIf { it > 0 }?.let { String.format("%.2f", it).replace(".", ",") } ?: ""
+        )
+    }
+    var selectedCategory by remember {
+        mutableStateOf(preset.category.ifBlank { state.categories.firstOrNull()?.id ?: "others" })
+    }
+    var selectedCardId by remember {
+        mutableStateOf(preset.cardId ?: state.selectedCardId ?: state.cards.firstOrNull()?.id)
+    }
+    var purchaseDate by remember { mutableStateOf(preset.purchaseDate ?: "") }
+    var isPaid by remember { mutableStateOf(preset.isPaid) }
+    var isRecurrent by remember { mutableStateOf(preset.isRecurrent) }
+    var fixedStrategy by remember {
+        mutableStateOf(preset.fixedStrategy ?: FixedBillGenerationStrategy.YEARLY_UPFRONT)
+    }
+    var installmentsText by remember { mutableStateOf(preset.installmentCount.coerceAtLeast(1).toString()) }
+
+    val parsedAmount = amountText.replace(".", "").replace(",", ".").toDoubleOrNull()
+        ?: amountText.replace(",", ".").toDoubleOrNull()
+        ?: 0.0
     val parsedInstallments = (installmentsText.toIntOrNull() ?: 1).coerceIn(1, 60)
-    val canSave = description.isNotBlank() && parsedAmount > 0 &&
-        (selectedTable != BillTable.CREDIT_CARD || selectedCardId != null)
+    val needsCard = selectedTable == BillTable.CREDIT_CARD || selectedTable == BillTable.PAYMENT_CARD
+    val canSave = description.isNotBlank() && parsedAmount > 0 && (!needsCard || selectedCardId != null)
 
     Dialog(onDismissRequest = onDismiss) {
         Surface(
@@ -95,7 +135,7 @@ fun TransactionFormDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Nova transação",
+                        text = preset.title,
                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                         color = TextPrimary
                     )
@@ -104,34 +144,35 @@ fun TransactionFormDialog(
                     }
                 }
 
-                // Tipo de tabela
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    listOf(
-                        BillTable.MAIN to "Débito",
-                        BillTable.CREDIT_CARD to "Cartão",
-                        BillTable.ASSETS to "Entrada"
-                    ).forEach { (table, label) ->
-                        FilterChip(
-                            selected = selectedTable == table,
-                            onClick = { selectedTable = table },
-                            label = { Text(label) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = PrimaryIndigo.copy(alpha = 0.28f),
-                                selectedLabelColor = TextPrimary
-                            ),
-                            modifier = Modifier.weight(1f)
-                        )
+                if (!isEditing && !isPaymentMode) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf(
+                            BillTable.MAIN to "Débito",
+                            BillTable.CREDIT_CARD to "Cartão",
+                            BillTable.ASSETS to "Entrada"
+                        ).forEach { (table, label) ->
+                            FilterChip(
+                                selected = selectedTable == table,
+                                onClick = { selectedTable = table },
+                                label = { Text(label) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = PrimaryIndigo.copy(alpha = 0.28f),
+                                    selectedLabelColor = TextPrimary
+                                ),
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
                     }
                 }
 
                 FinSaviorTextField(
                     value = description,
                     onValueChange = { description = it },
-                    label = "Descrição",
-                    placeholder = "Ex: Supermercado, Salário..."
+                    label = if (isPaymentMode) "Descrição do pagamento" else "Descrição",
+                    placeholder = if (isPaymentMode) "Ex: Pagamento fatura Nubank" else "Ex: Supermercado, Salário..."
                 )
 
                 FinSaviorTextField(
@@ -142,7 +183,14 @@ fun TransactionFormDialog(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
                 )
 
-                if (selectedTable == BillTable.CREDIT_CARD && state.cards.isNotEmpty()) {
+                FinSaviorTextField(
+                    value = purchaseDate,
+                    onValueChange = { purchaseDate = it },
+                    label = "Data da compra/lançamento (opcional)",
+                    placeholder = "YYYY-MM-DD"
+                )
+
+                if (needsCard && state.cards.isNotEmpty()) {
                     Text("CARTÃO", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         items(state.cards, key = { it.id }) { card ->
@@ -155,18 +203,27 @@ fun TransactionFormDialog(
                     }
                 }
 
-                Text("CATEGORIA", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(state.categories, key = { it.id }) { cat ->
-                        FilterChip(
-                            selected = selectedCategory == cat.id,
-                            onClick = { selectedCategory = cat.id },
-                            label = { Text(FormatUtils.categoryLabel(cat.id)) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = PrimaryIndigo.copy(alpha = 0.28f),
-                                selectedLabelColor = TextPrimary
+                if (!isPaymentMode && selectedTable != BillTable.ASSETS) {
+                    Text("CATEGORIA", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(state.categories, key = { it.id }) { cat ->
+                            FilterChip(
+                                selected = selectedCategory == cat.id,
+                                onClick = { selectedCategory = cat.id },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = CategoryIcons.resolve(cat.icon),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                },
+                                label = { Text(FormatUtils.categoryLabel(cat.id)) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = PrimaryIndigo.copy(alpha = 0.28f),
+                                    selectedLabelColor = TextPrimary
+                                )
                             )
-                        )
+                        }
                     }
                 }
 
@@ -181,7 +238,7 @@ fun TransactionFormDialog(
                     }
                 }
 
-                if (selectedTable != BillTable.ASSETS) {
+                if (!isPaymentMode && selectedTable != BillTable.ASSETS && !isEditing) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -191,7 +248,25 @@ fun TransactionFormDialog(
                         Switch(checked = isRecurrent, onCheckedChange = { isRecurrent = it })
                     }
 
-                    if (!isRecurrent) {
+                    if (isRecurrent) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            FilterChip(
+                                selected = fixedStrategy == FixedBillGenerationStrategy.YEARLY_UPFRONT,
+                                onClick = { fixedStrategy = FixedBillGenerationStrategy.YEARLY_UPFRONT },
+                                label = { Text("Gerar ano todo") },
+                                modifier = Modifier.weight(1f)
+                            )
+                            FilterChip(
+                                selected = fixedStrategy == FixedBillGenerationStrategy.MONTHLY_FIRST_DAY,
+                                onClick = { fixedStrategy = FixedBillGenerationStrategy.MONTHLY_FIRST_DAY },
+                                label = { Text("Gerar mensal") },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    } else {
                         FinSaviorTextField(
                             value = installmentsText,
                             onValueChange = { installmentsText = it.filter(Char::isDigit) },
@@ -205,28 +280,51 @@ fun TransactionFormDialog(
                 Spacer(modifier = Modifier.height(6.dp))
 
                 GradientPrimaryButton(
-                    text = "Salvar",
+                    text = if (isEditing) "Salvar alterações" else if (isPaymentMode) "Registrar pagamento" else "Salvar",
                     enabled = canSave,
                     loading = state.isSaving,
                     onClick = {
-                        val billType = if (selectedTable == BillTable.ASSETS) {
-                            BillType.INCOME
-                        } else {
-                            BillType.EXPENSE
+                        val billType = when (selectedTable) {
+                            BillTable.ASSETS -> BillType.INCOME
+                            BillTable.PAYMENT_CARD -> BillType.PAYMENT
+                            else -> BillType.EXPENSE
                         }
-                        onSubmit(
-                            description,
-                            parsedAmount,
-                            selectedCategory,
-                            selectedTable,
-                            billType,
-                            isPaid,
-                            isRecurrent,
-                            if (isRecurrent) 1 else parsedInstallments,
-                            selectedCardId,
-                            null,
-                            if (isRecurrent) FixedBillGenerationStrategy.MONTHLY_FIRST_DAY else null
-                        )
+
+                        if (isEditing && preset.editingId != null) {
+                            onUpdate(
+                                BillDTO(
+                                    id = preset.editingId,
+                                    billName = description.trim(),
+                                    billValue = parsedAmount,
+                                    billCategory = selectedCategory,
+                                    billDate = preset.existingBillDate ?: "",
+                                    billTable = selectedTable,
+                                    billType = billType.name,
+                                    paid = isPaid,
+                                    isRecurrent = isRecurrent,
+                                    isInstallment = preset.installmentCount > 1,
+                                    installmentCount = if (preset.installmentCount > 1) preset.installmentCount else 0,
+                                    currentInstallment = preset.currentInstallment,
+                                    cardId = if (needsCard) selectedCardId else null,
+                                    purchaseDate = purchaseDate.takeIf { it.isNotBlank() },
+                                    fixedBillGenerationStrategy = preset.fixedStrategy
+                                )
+                            )
+                        } else {
+                            onCreate(
+                                description,
+                                parsedAmount,
+                                if (isPaymentMode) "others" else selectedCategory,
+                                selectedTable,
+                                billType,
+                                if (isPaymentMode) true else isPaid,
+                                isRecurrent,
+                                if (isRecurrent || isPaymentMode) 1 else parsedInstallments,
+                                selectedCardId,
+                                purchaseDate.takeIf { it.isNotBlank() },
+                                if (isRecurrent) fixedStrategy else null
+                            )
+                        }
                     }
                 )
             }

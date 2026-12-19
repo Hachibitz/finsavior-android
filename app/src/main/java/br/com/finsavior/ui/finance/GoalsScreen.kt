@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -16,9 +15,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -43,7 +45,6 @@ import br.com.finsavior.core.ui.theme.GlassCard
 import br.com.finsavior.core.ui.theme.PrimaryIndigo
 import br.com.finsavior.core.ui.theme.SuccessEmerald
 import br.com.finsavior.core.ui.theme.SurfaceSlate
-import br.com.finsavior.core.ui.theme.TextMuted
 import br.com.finsavior.core.ui.theme.TextPrimary
 import br.com.finsavior.core.ui.theme.TextSecondary
 import br.com.finsavior.core.util.FormatUtils
@@ -53,16 +54,19 @@ import br.com.finsavior.data.model.Goal
 fun GoalsScreen(
     state: FinanceUiState,
     onCreateGoal: (name: String, target: Double, current: Double, deadline: String) -> Unit,
+    onEditGoal: (Goal) -> Unit,
     onAddProgress: (Goal, Double) -> Unit,
     onDeleteGoal: (String) -> Unit,
+    onRequestAdvice: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     var showAddDialog by remember { mutableStateOf(false) }
+    var goalToEdit by remember { mutableStateOf<Goal?>(null) }
     var goalToAddProgress by remember { mutableStateOf<Goal?>(null) }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 104.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
@@ -73,7 +77,7 @@ fun GoalsScreen(
             ) {
                 Text(
                     text = "Minhas metas",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Black),
                     color = TextPrimary
                 )
                 TextButton(onClick = { showAddDialog = true }) {
@@ -99,8 +103,10 @@ fun GoalsScreen(
                     (goal.currentAmount / goal.targetAmount).toFloat().coerceIn(0f, 1f)
                 } else 0f
                 val pct = (progress * 100).toInt()
+                val advice = state.goalAdvices[goal.id]
+                val isAdviceLoading = state.loadingGoalAdviceId == goal.id
 
-                GlassCard(modifier = Modifier.fillMaxWidth()) {
+                GlassCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 22.dp, padding = 16.dp) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -125,8 +131,13 @@ fun GoalsScreen(
                                 )
                             }
                         }
-                        IconButton(onClick = { onDeleteGoal(goal.id) }) {
-                            Icon(Icons.Rounded.DeleteOutline, "Excluir", tint = TextMuted)
+                        Row {
+                            IconButton(onClick = { goalToEdit = goal }, modifier = Modifier.size(32.dp)) {
+                                Icon(Icons.Rounded.Edit, "Editar", tint = PrimaryIndigo, modifier = Modifier.size(18.dp))
+                            }
+                            IconButton(onClick = { onDeleteGoal(goal.id) }, modifier = Modifier.size(32.dp)) {
+                                Icon(Icons.Rounded.DeleteOutline, "Excluir", tint = DangerRose.copy(alpha = 0.85f), modifier = Modifier.size(18.dp))
+                            }
                         }
                     }
 
@@ -154,8 +165,43 @@ fun GoalsScreen(
                             style = MaterialTheme.typography.labelMedium,
                             color = TextSecondary
                         )
+                    }
+
+                    Spacer(modifier = Modifier.height(6.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
                         TextButton(onClick = { goalToAddProgress = goal }) {
                             Text("+ Aportar", color = SuccessEmerald)
+                        }
+                        TextButton(
+                            enabled = !isAdviceLoading,
+                            onClick = { onRequestAdvice(goal.id) }
+                        ) {
+                            if (isAdviceLoading) {
+                                CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp, color = PrimaryIndigo)
+                            } else {
+                                Icon(Icons.Rounded.AutoAwesome, null, tint = PrimaryIndigo, modifier = Modifier.size(16.dp))
+                            }
+                            Text(" Dica IA", color = PrimaryIndigo)
+                        }
+                    }
+
+                    if (!advice.isNullOrBlank()) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        GlassCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            padding = 12.dp,
+                            cornerRadius = 14.dp,
+                            backgroundColor = PrimaryIndigo.copy(alpha = 0.1f)
+                        ) {
+                            Text(
+                                text = advice,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = TextPrimary
+                            )
                         }
                     }
                 }
@@ -164,49 +210,31 @@ fun GoalsScreen(
     }
 
     if (showAddDialog) {
-        var name by remember { mutableStateOf("") }
-        var target by remember { mutableStateOf("") }
-        var current by remember { mutableStateOf("0") }
-        var deadline by remember { mutableStateOf("2027-12-31") }
+        GoalFormDialog(
+            title = "Nova meta",
+            initialName = "",
+            initialTarget = "",
+            initialCurrent = "0",
+            initialDeadline = "2027-12-31",
+            onDismiss = { showAddDialog = false },
+            onSave = { n, t, c, d ->
+                onCreateGoal(n, t, c, d)
+                showAddDialog = false
+            }
+        )
+    }
 
-        AlertDialog(
-            onDismissRequest = { showAddDialog = false },
-            containerColor = SurfaceSlate,
-            title = { Text("Nova meta", color = TextPrimary) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    FinSaviorTextField(name, { name = it }, "Nome", "Ex: Reserva de emergência")
-                    FinSaviorTextField(
-                        target, { target = it }, "Valor alvo (R$)", "10000",
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
-                    )
-                    FinSaviorTextField(
-                        current, { current = it }, "Já guardado (R$)", "0",
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
-                    )
-                    FinSaviorTextField(deadline, { deadline = it }, "Prazo (YYYY-MM-DD)", "2027-12-31")
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    enabled = name.isNotBlank() && (target.replace(",", ".").toDoubleOrNull() ?: 0.0) > 0,
-                    onClick = {
-                        onCreateGoal(
-                            name.trim(),
-                            target.replace(",", ".").toDoubleOrNull() ?: 0.0,
-                            current.replace(",", ".").toDoubleOrNull() ?: 0.0,
-                            deadline.trim()
-                        )
-                        showAddDialog = false
-                    }
-                ) {
-                    Text("Salvar", color = PrimaryIndigo)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showAddDialog = false }) {
-                    Text("Cancelar", color = TextSecondary)
-                }
+    goalToEdit?.let { goal ->
+        GoalFormDialog(
+            title = "Editar meta",
+            initialName = goal.name,
+            initialTarget = goal.targetAmount.toString(),
+            initialCurrent = goal.currentAmount.toString(),
+            initialDeadline = goal.deadline,
+            onDismiss = { goalToEdit = null },
+            onSave = { n, t, c, d ->
+                onEditGoal(goal.copy(name = n, targetAmount = t, currentAmount = c, deadline = d))
+                goalToEdit = null
             }
         )
     }
@@ -245,4 +273,60 @@ fun GoalsScreen(
             }
         )
     }
+}
+
+@Composable
+private fun GoalFormDialog(
+    title: String,
+    initialName: String,
+    initialTarget: String,
+    initialCurrent: String,
+    initialDeadline: String,
+    onDismiss: () -> Unit,
+    onSave: (name: String, target: Double, current: Double, deadline: String) -> Unit
+) {
+    var name by remember { mutableStateOf(initialName) }
+    var target by remember { mutableStateOf(initialTarget) }
+    var current by remember { mutableStateOf(initialCurrent) }
+    var deadline by remember { mutableStateOf(initialDeadline) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = SurfaceSlate,
+        title = { Text(title, color = TextPrimary) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                FinSaviorTextField(name, { name = it }, "Nome", "Ex: Reserva de emergência")
+                FinSaviorTextField(
+                    target, { target = it }, "Valor alvo (R$)", "10000",
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+                )
+                FinSaviorTextField(
+                    current, { current = it }, "Já guardado (R$)", "0",
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+                )
+                FinSaviorTextField(deadline, { deadline = it }, "Prazo (YYYY-MM-DD)", "2027-12-31")
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = name.isNotBlank() && (target.replace(",", ".").toDoubleOrNull() ?: 0.0) > 0,
+                onClick = {
+                    onSave(
+                        name.trim(),
+                        target.replace(",", ".").toDoubleOrNull() ?: 0.0,
+                        current.replace(",", ".").toDoubleOrNull() ?: 0.0,
+                        deadline.trim()
+                    )
+                }
+            ) {
+                Text("Salvar", color = PrimaryIndigo)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancelar", color = TextSecondary)
+            }
+        }
+    )
 }

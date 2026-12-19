@@ -44,3 +44,48 @@ data class AiBillExtractionDTO(
     val possibleDate: String? = null,
     val redirectAction: String? = null
 )
+
+@Serializable
+data class QuickInsightResponse(
+    val insight: String = ""
+)
+
+@Serializable
+data class ChatRequest(
+    val question: String,
+    val chatHistory: List<String> = emptyList(),
+    val date: String? = null,
+    val isUsingCoins: Boolean = false
+)
+
+@Serializable
+data class ChatResponse(
+    val answer: String = ""
+)
+
+@Serializable
+data class ChatHistoryDTO(
+    val userMessage: String = "",
+    val assistantResponse: String = "",
+    val createdAt: String = ""
+)
+
+data class ChatMessage(
+    val role: String, // "user" or "assistant"
+    val content: String
+)
+
+@Serializable
+data class GoalAdviceResponse(
+    val advice: String = ""
+)
+
+data class AppNotification(
+    val id: String,
+    val title: String,
+    val message: String,
+    val type: String = "info", // "info", "success", "warning", "error", "ai"
+    val timestampMillis: Long = System.currentTimeMillis(),
+    val read: Boolean = false,
+    val targetTab: String? = null
+)

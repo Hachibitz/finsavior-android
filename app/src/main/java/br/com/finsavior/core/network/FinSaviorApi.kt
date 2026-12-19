@@ -1,15 +1,23 @@
 package br.com.finsavior.core.network
 
+import br.com.finsavior.data.model.AiAdviceDTO
+import br.com.finsavior.data.model.AiAdviceResponseDTO
+import br.com.finsavior.data.model.AiAnalysis
 import br.com.finsavior.data.model.AuthTokenResponse
 import br.com.finsavior.data.model.BillDTO
 import br.com.finsavior.data.model.CardDTO
 import br.com.finsavior.data.model.Category
 import br.com.finsavior.data.model.ChangePasswordRequest
+import br.com.finsavior.data.model.ChatHistoryDTO
+import br.com.finsavior.data.model.ChatRequest
+import br.com.finsavior.data.model.ChatResponse
 import br.com.finsavior.data.model.DeleteAccountRequest
 import br.com.finsavior.data.model.EnableWhatsappRequest
 import br.com.finsavior.data.model.FixedBill
 import br.com.finsavior.data.model.GenerateNextYearResponse
 import br.com.finsavior.data.model.Goal
+import br.com.finsavior.data.model.GoalAdviceResponse
+import br.com.finsavior.data.model.QuickInsightResponse
 import br.com.finsavior.data.model.InstallmentGroup
 import br.com.finsavior.data.model.LoginRequest
 import br.com.finsavior.data.model.MigrateStrategyRequest
@@ -199,6 +207,43 @@ interface FinSaviorApi {
 
     @DELETE("goals/{id}")
     suspend fun deleteGoal(@Path("id") id: String): ResponseBody
+
+    @GET("ai/goals/{goalId}/advice")
+    suspend fun getGoalAdvice(
+        @Path("goalId") goalId: String,
+        @Query("useCoins") useCoins: Boolean = false
+    ): GoalAdviceResponse
+
+    @GET("ai/goals/{goalId}/history")
+    suspend fun getGoalAdviceHistory(@Path("goalId") goalId: String): List<GoalAdviceResponse>
+
+    // ---------- AI Advice & Chat ----------
+    @GET("ai-advice/quick-insight")
+    suspend fun getQuickInsight(@Query("date") date: String): QuickInsightResponse
+
+    @POST("ai-advice/generate-ai-advice-and-insights")
+    suspend fun generateFullReport(@Body data: AiAdviceDTO): AiAdviceResponseDTO
+
+    @GET("ai-advice/get-ai-advice-and-insights")
+    suspend fun getAnalyses(): List<AiAnalysis>
+
+    @GET("ai-advice/get-ai-advice/{adviceId}")
+    suspend fun getAdviceById(@Path("adviceId") adviceId: String): AiAnalysis
+
+    @DELETE("ai-advice/delete-analysis/{analysisId}")
+    suspend fun deleteAnalysis(@Path("analysisId") analysisId: String): ResponseBody
+
+    @POST("ai/chat")
+    suspend fun chatWithSavi(@Body request: ChatRequest): ChatResponse
+
+    @GET("ai/history")
+    suspend fun getChatHistory(
+        @Query("offset") offset: Int = 0,
+        @Query("limit") limit: Int = 30
+    ): List<ChatHistoryDTO>
+
+    @DELETE("ai/delete-chat-history")
+    suspend fun clearChatHistory(): ResponseBody
 
     // ---------- Terms & Privacy ----------
     @GET("terms-and-privacy/get-terms")

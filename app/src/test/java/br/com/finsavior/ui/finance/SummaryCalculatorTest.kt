@@ -56,4 +56,21 @@ class SummaryCalculatorTest {
         assertEquals("food", breakdown[1].first)
         assertEquals(800.0, breakdown[1].second, 0.001)
     }
+
+    @Test
+    fun remainingMonth_subtractsCardPaymentsAndIgnoresPaidBills() {
+        val bills = listOf(
+            Bill("1", 1000.0, "Aluguel", "2026-12", isPaid = true, category = "housing"),
+            Bill("2", 400.0, "Internet", "2026-12", isPaid = false, category = "internet")
+        )
+        val expenses = listOf(
+            CardTransaction("3", 1200.0, "Compra", "2026-12", category = "shopping", cardId = "c1")
+        )
+        val payments = listOf(
+            CardTransaction("4", 500.0, "Pagamento", "2026-12", category = "others", cardId = "c1", billType = "PAYMENT")
+        )
+
+        val remaining = SummaryCalculator.remainingMonth(bills, expenses, payments)
+        assertEquals(1100.0, remaining, 0.001)
+    }
 }
