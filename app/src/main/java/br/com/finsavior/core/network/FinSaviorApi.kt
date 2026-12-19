@@ -3,11 +3,13 @@ package br.com.finsavior.core.network
 import br.com.finsavior.data.model.AuthTokenResponse
 import br.com.finsavior.data.model.BillDTO
 import br.com.finsavior.data.model.CardDTO
+import br.com.finsavior.data.model.Category
 import br.com.finsavior.data.model.ChangePasswordRequest
 import br.com.finsavior.data.model.DeleteAccountRequest
 import br.com.finsavior.data.model.EnableWhatsappRequest
 import br.com.finsavior.data.model.FixedBill
 import br.com.finsavior.data.model.GenerateNextYearResponse
+import br.com.finsavior.data.model.Goal
 import br.com.finsavior.data.model.InstallmentGroup
 import br.com.finsavior.data.model.LoginRequest
 import br.com.finsavior.data.model.MigrateStrategyRequest
@@ -171,6 +173,32 @@ interface FinSaviorApi {
 
     @DELETE("card/delete/{id}")
     suspend fun deleteCard(@Path("id") id: String): ResponseBody
+
+    // ---------- Categories ----------
+    @GET("categories")
+    suspend fun getCategories(): List<Category>
+
+    @POST("categories")
+    suspend fun createCategory(@Body category: Category): Category
+
+    @PUT("categories/{id}")
+    suspend fun updateCategory(@Path("id") id: String, @Body category: Category): Category
+
+    @DELETE("categories/{id}")
+    suspend fun deleteCategory(@Path("id") id: String): ResponseBody
+
+    // ---------- Goals ----------
+    @GET("goals")
+    suspend fun getGoals(): List<Goal>
+
+    @POST("goals")
+    suspend fun createGoal(@Body goal: Goal): Goal
+
+    @PUT("goals/{id}")
+    suspend fun updateGoal(@Path("id") id: String, @Body goal: Goal): Goal
+
+    @DELETE("goals/{id}")
+    suspend fun deleteGoal(@Path("id") id: String): ResponseBody
 
     // ---------- Terms & Privacy ----------
     @GET("terms-and-privacy/get-terms")

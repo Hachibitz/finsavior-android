@@ -7,6 +7,8 @@ import br.com.finsavior.core.storage.TokenStorage
 import br.com.finsavior.data.repository.AuthRepository
 import br.com.finsavior.data.repository.BillRepository
 import br.com.finsavior.data.repository.CardRepository
+import br.com.finsavior.data.repository.CategoryRepository
+import br.com.finsavior.data.repository.GoalRepository
 import br.com.finsavior.data.repository.SupportRepository
 import br.com.finsavior.data.repository.TermsRepository
 import br.com.finsavior.data.repository.UserRepository
@@ -39,6 +41,8 @@ class AppContainer(context: Context) {
 
     val billRepository: BillRepository by lazy { BillRepository(api) }
     val cardRepository: CardRepository by lazy { CardRepository(api) }
+    val categoryRepository: CategoryRepository by lazy { CategoryRepository(api) }
+    val goalRepository: GoalRepository by lazy { GoalRepository(api) }
     val userRepository: UserRepository by lazy { UserRepository(api) }
     val termsRepository: TermsRepository by lazy { TermsRepository(api) }
     val supportRepository: SupportRepository by lazy { SupportRepository(api) }

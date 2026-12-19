@@ -41,6 +41,8 @@ import br.com.finsavior.core.ui.theme.TextSecondary
 import br.com.finsavior.ui.auth.AuthViewModel
 import br.com.finsavior.ui.auth.LoginScreen
 import br.com.finsavior.ui.auth.RegisterScreen
+import br.com.finsavior.ui.finance.FinanceViewModel
+import br.com.finsavior.ui.finance.MainShellScreen
 import br.com.finsavior.ui.onboarding.OnboardingScreen
 import br.com.finsavior.ui.support.SupportScreen
 
@@ -146,7 +148,11 @@ fun AppRoot(container: AppContainer) {
         }
 
         composable(AppRoutes.HOME) {
-            AuthenticatedPlaceholderScreen(
+            val financeViewModel: FinanceViewModel = viewModel(
+                factory = FinanceViewModel.Factory(container)
+            )
+            MainShellScreen(
+                viewModel = financeViewModel,
                 onLogout = { authRepository.logout() }
             )
         }
